@@ -1,0 +1,13 @@
+{
+  "name": "opencourse",
+  "version": "1.0.0",
+  "description": "Personal adaptive programming tutor — local web platform",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

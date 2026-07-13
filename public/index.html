@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenCourse</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />
+
+  <!-- CodeMirror 5 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/one-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+
+  <!-- Marked (markdown) -->
+  <script src="https://cdn.jsdelivr.net/npm/marked@9.1.6/marked.min.js"></script>
+
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+
+  <!-- ═══ HEADER ═══ -->
+  <header class="app-header">
+    <div class="header-left">
+      <span class="logo">OpenCourse</span>
+      <select id="course-selector" class="course-select"></select>
+    </div>
+    <nav class="tab-nav">
+      <button class="tab-btn active" data-tab="learn">Learn</button>
+      <button class="tab-btn" data-tab="exercise">Exercise</button>
+      <button class="tab-btn" data-tab="progress">Progress</button>
+      <button class="tab-btn" data-tab="motivation">Motivation</button>
+    </nav>
+  </header>
+
+  <!-- ═══ MAIN ═══ -->
+  <div class="app-body">
+
+    <!-- ── LEARN TAB ── -->
+    <section id="tab-learn" class="tab-content active">
+      <aside class="sidebar" id="module-sidebar">
+        <div id="module-tree"></div>
+      </aside>
+      <div class="learn-main">
+        <div class="lesson-header">
+          <span id="lesson-breadcrumb" class="breadcrumb"></span>
+          <h1 id="lesson-title"></h1>
+        </div>
+
+        <div class="example-block">
+          <div class="example-toolbar">
+            <span class="label-chip">Example</span>
+            <button id="run-example-btn" class="btn-run">▶ Run</button>
+            <button id="open-in-exercise-btn" class="btn-ghost">Open in Editor →</button>
+          </div>
+          <div id="lesson-editor-wrap"></div>
+          <div id="learn-output" class="output-panel hidden"></div>
+        </div>
+
+        <div id="lesson-explanation" class="markdown-content"></div>
+
+        <div class="key-points" id="lesson-keypoints"></div>
+
+        <div class="lesson-nav-bar">
+          <button id="prev-lesson-btn" class="btn-ghost">← Previous</button>
+          <div id="lesson-dots"></div>
+          <button id="next-lesson-btn" class="btn-primary">Next →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── EXERCISE TAB ── -->
+    <section id="tab-exercise" class="tab-content">
+      <div class="exercise-layout">
+        <div class="exercise-desc-panel">
+          <div class="exercise-meta">
+            <span id="ex-difficulty-badge" class="badge"></span>
+            <span id="ex-grade-badge" class="badge badge-outline"></span>
+          </div>
+          <h2 id="exercise-title"></h2>
+          <div id="exercise-desc" class="markdown-content"></div>
+
+          <div class="hints-section">
+            <button id="hint-btn" class="btn-ghost btn-sm">💡 Hint (<span id="hint-count">0</span> remaining)</button>
+            <div id="hint-text" class="hint-box hidden"></div>
+          </div>
+
+          <div class="exercise-nav-bar">
+            <button id="prev-ex-btn" class="btn-ghost btn-sm">← Prev Exercise</button>
+            <button id="next-ex-btn" class="btn-ghost btn-sm">Next Exercise →</button>
+          </div>
+        </div>
+
+        <div class="exercise-editor-panel">
+          <div class="editor-toolbar">
+            <span class="label-chip">C++23</span>
+            <button id="reset-exercise-btn" class="btn-ghost btn-sm">↺ Reset</button>
+          </div>
+          <div id="exercise-editor-wrap"></div>
+          <div class="editor-actions">
+            <button id="run-exercise-btn" class="btn-run">▶ Run</button>
+            <button id="submit-exercise-btn" class="btn-primary">Submit ↑</button>
+          </div>
+          <div id="exercise-output" class="output-panel hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── PROGRESS TAB ── -->
+    <section id="tab-progress" class="tab-content">
+      <div class="progress-page">
+        <div class="progress-header-card">
+          <div>
+            <h2 id="prog-student-name"></h2>
+            <p id="prog-meta" class="text-secondary"></p>
+          </div>
+          <div class="prog-overall-badge" id="prog-overall"></div>
+        </div>
+
+        <div class="progress-grid">
+          <div class="card">
+            <h3 class="card-title">Category Scores</h3>
+            <div id="category-bars"></div>
+          </div>
+          <div class="card">
+            <h3 class="card-title">Module Progress</h3>
+            <div id="module-progress-table"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Submission History</h3>
+          <div id="submission-history"></div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Teacher Notes & Feedback</h3>
+          <div id="teacher-notes"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── MOTIVATION TAB ── -->
+    <section id="tab-motivation" class="tab-content">
+      <div class="motivation-page">
+        <div class="motivation-hero">
+          <div class="avatar-ring">EG</div>
+          <div>
+            <h2 id="mot-name"></h2>
+            <p id="mot-tagline" class="text-secondary"></p>
+          </div>
+        </div>
+
+        <div class="motivation-grid">
+          <div class="card">
+            <h3 class="card-title">💪 Your Strengths</h3>
+            <ul id="mot-strengths" class="strength-list"></ul>
+          </div>
+          <div class="card">
+            <h3 class="card-title">🎯 What You Can Build After This Course</h3>
+            <ul class="build-list">
+              <li><strong>Game engines</strong> — Unreal Engine is written in C++. So is id Tech. Your EgePod audio pipeline is already half-way there.</li>
+              <li><strong>High-performance audio & DSP software</strong> — DAWs, audio plugins (VST), real-time signal processors.</li>
+              <li><strong>Systems tools</strong> — compilers, linkers, debuggers, profilers, network daemons.</li>
+              <li><strong>Embedded & real-time systems</strong> — C++ is the upgrade path from C on your Redmi Note 10S. Same hardware, far more expressive code.</li>
+              <li><strong>Operating systems components</strong> — the Linux kernel is C, but most modern OS tooling and drivers are C++.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">🏅 Milestones</h3>
+          <div id="mot-milestones" class="milestone-grid"></div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">🔥 Recent Achievements</h3>
+          <div id="mot-achievements"></div>
+        </div>
+
+        <div class="motivation-quote">
+          <blockquote id="mot-message"></blockquote>
+        </div>
+      </div>
+    </section>
+
+  </div><!-- /app-body -->
+
+  <script src="/js/app.js"></script>
+</body>
+</html>

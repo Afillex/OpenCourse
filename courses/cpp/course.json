@@ -1,0 +1,148 @@
+{
+  "id": "cpp",
+  "title": "Modern C++",
+  "subtitle": "Systems-grade C++ from a Java/Python developer's perspective",
+  "icon": "⚙️",
+  "compiler": "g++-15",
+  "standard": "c++23",
+  "modules": [
+    {
+      "id": "m1",
+      "title": "C++ Mental Model",
+      "description": "The core ideas that make C++ genuinely different from Java and Python — value semantics, structs, stack lifetimes, and references.",
+      "unlocked": true,
+      "lessons": [
+        {
+          "id": "m1-l1",
+          "title": "Value Semantics: Everything Is Copied",
+          "example": "#include <iostream>\n#include <string>\n#include <vector>\n\nint main() {\n    // In Java: String s2 = s1 gives you ANOTHER REFERENCE to the same string.\n    // In C++:  this creates an entirely independent COPY.\n    std::string s1 = \"hello\";\n    std::string s2 = s1;\n    s2 += \" world\";\n\n    std::cout << \"s1: \" << s1 << \"\\n\";  // hello   — untouched\n    std::cout << \"s2: \" << s2 << \"\\n\";  // hello world\n\n    // The same rule applies to all value types, including containers.\n    std::vector<int> v1 = {1, 2, 3};\n    std::vector<int> v2 = v1;  // deep copy of all elements\n    v2.push_back(4);\n\n    std::cout << \"v1 size: \" << v1.size() << \"\\n\";  // 3  — unchanged\n    std::cout << \"v2 size: \" << v2.size() << \"\\n\";  // 4\n\n    return 0;\n}",
+          "explanation": "## Value Semantics — The Default in C++\n\nIn **Java and Python**, variables that hold objects are essentially labelled arrows pointing to a heap allocation. Assignment copies the arrow, not the object.\n\nIn **C++**, the opposite is the default: `=` copies the object itself. This is called *value semantics* and it is the single biggest mental shift you need to make.\n\n### Why does this exist?\n\nBecause C++ lets you control *where* objects live — on the stack, inside another object, or (when you choose to) on the heap. Copying by default means:\n\n- **Predictable lifetimes** — no surprise aliasing bugs\n- **Cache-friendly layouts** — objects can live next to each other in memory\n- **No garbage collector needed** — the compiler knows exactly when each copy dies\n\n### The implication for functions\n\n```cpp\nvoid bad(std::vector<int> v) { ... }   // copies the whole vector — probably not what you want\nvoid good(const std::vector<int>& v) { ... }  // reference: no copy, read-only\nvoid modify(std::vector<int>& v) { ... }      // reference: no copy, writable\n```\n\nYou will write `const T&` constantly in C++. It is the idiomatic way to pass large objects without copying.\n\n### Try it\n\nModify the example: add a line `int* p = &v1[0];` before the copy, then check `p == &v2[0]` — they are different arrays. Convince yourself the copy is real.",
+          "keyPoints": [
+            "Assignment copies in C++ — no shared state by default",
+            "Pass large objects by const reference to avoid copies",
+            "This is intentional: it gives you control over memory layout"
+          ]
+        },
+        {
+          "id": "m1-l2",
+          "title": "Structs: Your First Custom Type",
+          "example": "#include <iostream>\n#include <string>\n\n// In Java:  public class Person { private String name; private int age; ... }\n// In C++:   struct — everything is public by default, no 'new' needed on stack\nstruct Person {\n    std::string name;   // member variables (public by default)\n    int         age;\n\n    // Constructor — same concept as Java, but with an INITIALIZER LIST after ':'\n    // Prefer : x(val) over assigning inside the body — it's more efficient and idiomatic\n    Person(std::string n, int a) : name(n), age(a) {\n        std::cout << \"Created: \" << name << \"\\n\";\n    }\n\n    // 'const' after the method name = \"I promise not to modify this struct\"\n    void introduce() const {\n        std::cout << \"Hi, I'm \" << name << \", age \" << age << \"\\n\";\n    }\n};\n\nint main() {\n    Person p1(\"Alice\", 30);  // on the stack — NO 'new'\n    Person p2(\"Bob\",   25);\n\n    p1.introduce();\n    p2.introduce();\n\n    // Value semantics from L1 still applies: assignment COPIES the whole struct\n    Person p3 = p1;\n    p3.name = \"Charlie\";\n    p1.introduce();  // still Alice\n    p3.introduce();  // Charlie — independent copy\n\n    return 0;\n}",
+          "explanation": "## Structs — C++'s Answer to Classes\n\n### struct vs class\n\nIn C++, `struct` and `class` are almost identical — the only mechanical difference is default access:\n\n| Keyword | Default access |\n|---------|----------------|\n| `struct` | `public` |\n| `class` | `private` |\n\nConvention: use `struct` for plain data bundles, `class` when you want enforced encapsulation. We'll use structs for now and graduate to classes in Module 3.\n\n### The initializer list — why it exists\n\n```cpp\n// Java style (also compiles in C++, but suboptimal):\nPerson(std::string n, int a) {\n    name = n;  // first default-constructs name, then assigns — two operations\n    age  = a;\n}\n\n// C++ idiomatic style:\nPerson(std::string n, int a) : name(n), age(a) {}\n// Directly constructs name from n — one operation\n```\n\nFor `int` and other primitives the difference is negligible. For `std::string` and other objects it matters.\n\n### const member functions\n\n```cpp\nvoid introduce() const { ... }  // can read members, cannot modify them\nvoid setAge(int a)    { age = a; }  // can modify members\n```\n\nMark every method `const` that doesn't need to modify the struct. The compiler enforces it and callers can trust it.\n\n### Stack allocation\n\n```cpp\nPerson p(\"Alice\", 30);  // stack — auto-destroyed when scope ends\n```\n\nThere is no `new`. The object lives in the current stack frame and is destroyed when the `}` is reached. This is the normal way in C++. You reach for `new` (heap) only when you specifically need dynamic lifetime or polymorphism.\n\n### Try it\n\nAdd a second constructor that takes only a name and sets age to 0. Try calling it with `Person unknown(\"X\");`. Then add a `birthday()` method that increments age — but first try marking it `const` and watch the compiler refuse.",
+          "keyPoints": [
+            "struct members are public by default; class members are private — otherwise identical",
+            "Use the initializer list `: member(value)` instead of assignment in the constructor body",
+            "Mark methods const when they don't modify the struct — the compiler enforces it"
+          ]
+        },
+        {
+          "id": "m1-l3",
+          "title": "The Stack, Scope, and Automatic Destruction",
+          "example": "#include <iostream>\n#include <string>\n\nstruct Timer {\n    std::string name;\n\n    Timer(std::string n) : name(n) {\n        std::cout << \"[START] \" << name << \"\\n\";\n    }\n\n    ~Timer() {   // destructor — runs automatically when scope ends\n        std::cout << \"[ END ] \" << name << \"\\n\";\n    }\n};\n\nvoid processData() {\n    Timer t(\"processData\");\n\n    {\n        Timer inner(\"inner block\");\n        std::cout << \"  doing inner work\\n\";\n    }  // inner destroyed HERE — scope closes\n\n    std::cout << \"  continuing processData\\n\";\n}  // t destroyed HERE — function returns\n\nint main() {\n    processData();\n    std::cout << \"back in main\\n\";\n    return 0;\n}",
+          "explanation": "## Destructors and the Stack\n\nIn Java/Python, cleanup happens *sometime later* via garbage collection. In C++, cleanup happens **at a predictable moment**: when the object's *scope* ends.\n\nEvery local variable lives on the **stack**. When execution leaves a `{` `}` block — by any means: normal return, exception, early `break` — the stack is *unwound* and every object's **destructor** (`~ClassName()`) is called in **reverse order of construction**.\n\n### Why this is powerful\n\nThis mechanism is called **RAII** (Resource Acquisition Is Initialization — we cover it fully in Module 2). The key insight: **any resource can be tied to an object's lifetime**.\n\n- A file → opened in constructor, closed in destructor\n- A mutex lock → locked in constructor, unlocked in destructor\n- A network connection → same idea\n\n**You never forget to release a resource** because C++ releases it for you the moment the object goes out of scope — even if an exception is thrown.\n\n### The destructor rule\n\nIf your struct/class manages a resource (heap memory, a file handle, etc.), write a destructor that releases it. If it doesn't manage any resources, you usually don't need to write one at all.\n\n### Try it\n\nRemove the inner `{ }` braces from the example so `inner` is at the same scope as `t`. Watch the destruction order change.",
+          "keyPoints": [
+            "Destructors run automatically when scope ends — always, even on exceptions",
+            "Destruction order is reverse of construction order",
+            "This is the foundation of RAII — C++'s answer to garbage collection"
+          ]
+        },
+        {
+          "id": "m1-l4",
+          "title": "References: Aliases, Not Rebindable Pointers",
+          "example": "#include <iostream>\n#include <vector>\n#include <numeric>  // std::iota\n\nvoid addOneByValue(int x)  { x += 1; }          // copy — caller sees nothing\nvoid addOneByRef  (int& x) { x += 1; }          // alias — caller's variable changes\nvoid printVec(const std::vector<int>& v) {       // const ref — no copy, read-only\n    for (int x : v) std::cout << x << \" \";\n    std::cout << \"\\n\";\n}\n\nint main() {\n    int a = 10;\n    addOneByValue(a);\n    std::cout << \"after byValue: \" << a << \"\\n\";  // 10 — unchanged\n\n    addOneByRef(a);\n    std::cout << \"after byRef:   \" << a << \"\\n\";  // 11\n\n    // A reference IS the variable — not a copy, not a pointer\n    int b = 99;\n    int& ref = b;  // ref is now another name for b\n    ref = 200;     // this SETS b — not ref itself\n    std::cout << \"b: \" << b << \"\\n\";  // 200\n\n    // const ref: lets you read a big object without copying it\n    std::vector<int> nums(5);\n    std::iota(nums.begin(), nums.end(), 1);  // fills with 1 2 3 4 5\n    printVec(nums);\n\n    return 0;\n}",
+          "explanation": "## References vs Pointers vs Values\n\nC++ gives you three ways to access an object:\n\n| Form | Syntax | Copies? | Can be null? | Rebindable? |\n|------|--------|---------|-------------|-------------|\n| By value | `T x` | yes | no | — |\n| By pointer | `T* p` | no | yes | yes |\n| By reference | `T& r` | no | **no** | **no** |\n\nA reference is an **alias** — another name for an existing object. Once bound (always at initialization), it cannot be made to refer to something else. This makes it safer than a pointer for most use cases.\n\n### The const ref pattern — memorize this\n\n```cpp\nvoid process(const BigObject& obj) { ... }\n```\n\nThis is the idiomatic way to pass any non-trivial type into a function:\n- No copy overhead (the object stays where it is)\n- Caller's object cannot be modified (enforced at compile time)\n- Cleaner call site: `process(myObj)` not `process(&myObj)`\n\n### When to use pointers instead\n\nPrefer references in almost all situations. Reach for pointers (and specifically *smart pointers* — Module 5) when you need:\n- Optional absence (nullable)\n- Dynamic polymorphism with heap allocation\n- Ownership transfer\n\n### Try it\n\nTry writing `int& ref2 = ref; ref2 = 42;` — what does that do to `b`? Then try `int* ptr = &b; *ptr = 77;` and compare the syntax.",
+          "keyPoints": [
+            "References are aliases — not pointers, not copies",
+            "const T& is idiomatic for passing large objects read-only",
+            "References cannot be null and cannot be rebound after init"
+          ]
+        }
+      ],
+      "exercises": [
+        {
+          "id": "m1-e1",
+          "title": "Exercise 1 — Double In-Place",
+          "difficulty": "easy",
+          "gradeType": "auto",
+          "description": "## Double In-Place\n\nWrite a function:\n\n```cpp\nvoid doubleAll(std::vector<int>& v);\n```\n\nthat doubles every element of `v` in-place (no return value, modifies the original vector).\n\nThen in `main`, create a vector `{1, 2, 3, 4, 5}`, call `doubleAll` on it, and print each element separated by spaces followed by a newline.\n\n### Constraints\n- Use a range-based for loop with a reference: `for (int& x : v)`\n- Do **not** create a second vector\n- Your function must take the vector by **reference**, not by value\n\n### Expected output\n```\n2 4 6 8 10 \n```",
+          "starterCode": "#include <iostream>\n#include <vector>\n\nvoid doubleAll(/* fill in the parameter */) {\n    // your code here\n}\n\nint main() {\n    std::vector<int> nums = {1, 2, 3, 4, 5};\n    doubleAll(nums);\n    for (int x : nums) std::cout << x << \" \";\n    std::cout << \"\\n\";\n    return 0;\n}",
+          "expectedOutput": "2 4 6 8 10 \n",
+          "hints": [
+            "The parameter type should be `std::vector<int>&` — note the `&`",
+            "Inside doubleAll, use `for (int& x : v) { x *= 2; }` — the `&` makes x an alias so modifying x modifies the element",
+            "If you pass by value (`std::vector<int> v`), the function works on a copy and main sees no change"
+          ]
+        },
+        {
+          "id": "m1-e2",
+          "title": "Exercise 2 — Point Distance",
+          "difficulty": "easy",
+          "gradeType": "manual",
+          "description": "## Point Distance\n\nDesign a `struct Point` with `double x` and `double y` fields and a constructor.\n\nWrite a free function:\n\n```cpp\ndouble distance(const Point& a, const Point& b);\n```\n\nthat returns the Euclidean distance between two points.\n\nIn `main`, compute and print `distance({0, 0}, {3, 4})`. The answer should be `5`.\n\n### Requirements\n- `Point` must have a constructor that takes two `double`s\n- `distance` must take both points by **const reference**\n- Print the result with `std::cout` — you do not need to control decimal places\n\n### Hint on the math\n√( (x2-x1)² + (y2-y1)² ) — use `std::sqrt` and `std::pow` from `<cmath>`, or just multiply manually.",
+          "starterCode": "#include <iostream>\n#include <cmath>\n\n// Define struct Point here\n\n// Define distance() here\n\nint main() {\n    // test with (0,0) and (3,4) — should print 5\n    return 0;\n}",
+          "expectedOutput": null,
+          "hints": [
+            "Constructor syntax: `Point(double x, double y) : x(x), y(y) {}`",
+            "std::sqrt((b.x-a.x)*(b.x-a.x) + (b.y-a.y)*(b.y-a.y)) works cleanly",
+            "Pass-by-const-ref: `double distance(const Point& a, const Point& b)`"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "m2",
+      "title": "RAII & Resource Management",
+      "description": "The pattern that replaces garbage collection — and why it is strictly more powerful.",
+      "unlocked": false,
+      "lessons": [],
+      "exercises": []
+    },
+    {
+      "id": "m3",
+      "title": "Classes, OOP & Operator Overloading",
+      "description": "How C++ classes differ from Java classes — and the tools Java simply does not have.",
+      "unlocked": false,
+      "lessons": [],
+      "exercises": []
+    },
+    {
+      "id": "m4",
+      "title": "Smart Pointers & Move Semantics",
+      "description": "unique_ptr, shared_ptr, and the move operation that makes zero-cost abstractions possible.",
+      "unlocked": false,
+      "lessons": [],
+      "exercises": []
+    },
+    {
+      "id": "m5",
+      "title": "The STL — Containers & Algorithms",
+      "description": "The standard library's containers and algorithm suite — using them idiomatically.",
+      "unlocked": false,
+      "lessons": [],
+      "exercises": []
+    },
+    {
+      "id": "m6",
+      "title": "Templates & Generic Programming",
+      "description": "Compile-time polymorphism and C++20 Concepts.",
+      "unlocked": false,
+      "lessons": [],
+      "exercises": []
+    },
+    {
+      "id": "m7",
+      "title": "Concurrency",
+      "description": "std::thread, mutexes, std::async, and the C++ memory model.",
+      "unlocked": false,
+      "lessons": [],
+      "exercises": []
+    },
+    {
+      "id": "m8",
+      "title": "Systems C++ — Putting It All Together",
+      "description": "A capstone project: build a real systems tool in C++.",
+      "unlocked": false,
+      "lessons": [],
+      "exercises": []
+    }
+  ]
+}

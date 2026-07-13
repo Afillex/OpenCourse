@@ -1,0 +1,7 @@
+node_modules/
+temp/
+data/
+Demos/
+council-report-*.html
+council-transcript-*.md
+.DS_Store
